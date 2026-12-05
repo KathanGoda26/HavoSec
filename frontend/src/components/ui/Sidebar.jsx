@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
 import { useThemeStore } from '@/stores/themeStore'
+import Brand from '../Brand'
 import { getNavigationSections, roleLabels } from '@/dashboard/navigation/navigation'
 import {
   SunIcon, MoonIcon, ArrowRightOnRectangleIcon,
@@ -40,7 +41,7 @@ function Sidebar() {
       <button className={`sidebar-backdrop ${mobileOpen ? 'is-visible' : ''}`} onClick={closeMobile} aria-label="Close dashboard menu" />
       <aside id="dashboard-sidebar" className={`sidebar ${mobileOpen ? 'is-open' : ''}`} aria-label="Dashboard navigation">
         <div className="sidebar-header">
-          <div className="logo-wrapper"><img src="/logo1.png" alt="" className="logo-icon" /><span className="sidebar-label logo-text">HavoSec</span></div>
+          <Brand labelClassName="sidebar-label" />
           <button className="sidebar-mobile-close" onClick={closeMobile} aria-label="Close dashboard menu"><XMarkIcon /></button>
         </div>
         <nav className="sidebar-nav">

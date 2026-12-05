@@ -1,8 +1,6 @@
-export const USER_ROLES = Object.freeze({ SUPERADMIN: 'superadmin', ADMIN: 'admin', USER: 'user' })
-export const ROLE_ALIASES = Object.freeze({ super_admin: USER_ROLES.SUPERADMIN, 'super-admin': USER_ROLES.SUPERADMIN, viewer: USER_ROLES.USER, client: USER_ROLES.USER })
-export const normalizeRole = role => ROLE_ALIASES[role] || role || USER_ROLES.USER
-export const DASHBOARD_ROLES = Object.freeze(Object.values(USER_ROLES))
-export const PLATFORM_ROLES = Object.freeze([USER_ROLES.SUPERADMIN])
-export const getAuthenticatedHome = role => normalizeRole(role) === USER_ROLES.SUPERADMIN
-  ? '/admin/platform-health'
-  : '/dashboard/overview'
+export const USER_ROLES = Object.freeze({ ADMIN: 'admin', SECURITY_ANALYST: 'security_analyst', VIEWER: 'viewer' })
+export const ROLE_ALIASES = Object.freeze({ user: USER_ROLES.VIEWER, client: USER_ROLES.VIEWER })
+export const normalizeRole = role => ROLE_ALIASES[role] || role || USER_ROLES.VIEWER
+export const DASHBOARD_ROLES = Object.freeze([USER_ROLES.SECURITY_ANALYST, USER_ROLES.VIEWER])
+export const ADMIN_ROLES = Object.freeze([USER_ROLES.ADMIN])
+export const getAuthenticatedHome = role => normalizeRole(role) === USER_ROLES.ADMIN ? '/admin' : '/dashboard/overview'

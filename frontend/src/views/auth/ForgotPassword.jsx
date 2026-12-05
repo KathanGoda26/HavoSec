@@ -1,3 +1,4 @@
+import AccountPanel from './AccountPanel'
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import apiClient from '@/services/apiClient'
@@ -22,28 +23,21 @@ function ForgotPassword() {
     try {
       await apiClient.post('/auth/forgot-password', { email })
       setIsSuccess(true)
-    } catch (err) {
-      // Always show success to prevent email enumeration
-      setIsSuccess(true)
+    } catch {
+      setError("Password recovery is unavailable. Please try again later.")
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <div className="forgot-password-page">
+    <AccountPanel title={isSuccess ? 'Check your inbox' : 'Forgot password?'}
+      description={isSuccess ? '' : 'Enter your workspace email to receive a reset link.'}>
       <DynamicSEO page="forgot-password" />
-      <div className="auth-container glass">
-        <div className="auth-header">
-          <h1 className="heading-luxury">Reset Password</h1>
-          <p className="auth-subtitle">Enter your email to receive a reset link</p>
-        </div>
-
         {/* Success State */}
         {isSuccess ? (
-          <div className="success-message" data-testid="success-message">
-            <div className="success-icon">✓</div>
-            <h2>Check Your Email</h2>
+          <div className="account-result" data-testid="success-message">
+
             <p>
               If an account exists with {email}, we've sent a password reset
               link.
@@ -66,7 +60,7 @@ function ForgotPassword() {
                 id="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                type="email"
+                type="email" autoComplete="email"
                 placeholder="Enter your email"
                 required
                 disabled={isLoading}
@@ -75,7 +69,7 @@ function ForgotPassword() {
             </div>
 
             {error && (
-              <div className="error-message" data-testid="error-message">
+              <div role="alert" className="error-message" data-testid="error-message">
                 {error}
               </div>
             )}
@@ -95,8 +89,7 @@ function ForgotPassword() {
             </div>
           </form>
         )}
-      </div>
-    </div>
+    </AccountPanel>
   )
 }
 

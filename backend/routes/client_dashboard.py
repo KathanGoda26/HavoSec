@@ -149,7 +149,7 @@ async def get_activity_logs(request: Request, page: int = 1, limit: int = 50, ev
     }
 
 @router.get("/system-health")
-async def get_system_health(request: Request, user=Depends(require_roles(UserRole.SUPERADMIN))):
+async def get_system_health(request: Request, user=Depends(require_roles())):
     
     # Mock system health data
     return {

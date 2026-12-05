@@ -23,12 +23,12 @@ async def admin_login(request: Request):
     if user.get("status", "active") != "active" or user.get("isActive", True) is False:
         raise HTTPException(status_code=403, detail="Account is inactive")
     safe_user = serialize_user(user, "users")
-    if safe_user["role"] not in {UserRole.SUPERADMIN.value, UserRole.ADMIN.value}:
+    if safe_user["role"] != UserRole.ADMIN.value:
         raise HTTPException(status_code=403, detail="Administrator access required")
     return {"success": True, "token": create_access_token(str(user["_id"]), "users"), "admin": safe_user, "user": safe_user}
 
 @router.get("/me")
 async def admin_me(user=Depends(get_current_user)):
-    if user["role"] not in {UserRole.SUPERADMIN.value, UserRole.ADMIN.value}:
+    if user["role"] != UserRole.ADMIN.value:
         raise HTTPException(status_code=403, detail="Administrator access required")
     return {"user": user}

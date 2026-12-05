@@ -7,7 +7,7 @@ from services.organizations import OrganizationService, database_operation
 from utils.auth import require_roles
 from utils.roles import UserRole
 
-router = APIRouter(dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+router = APIRouter(dependencies=[Depends(require_roles())])
 
 
 def organization_service(db=Depends(get_database)):

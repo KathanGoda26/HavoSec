@@ -195,6 +195,15 @@ class WorkerRepository:
                 link.get('repository_full_name') != record['repository_full_name'] or
                 repository.get('integration_id') != str(integration['_id'])):
             raise ValueError('Pull request repository authorization changed')
+        if remediation.get('github_mission_id'):
+            mission = await self.db.missions.find_one(scope.query(_id=object_id(remediation['github_mission_id']),
+                project_id=record['project_id'], asset_id=record['asset_id'], source_commit=record['expected_source_commit']))
+            source = (mission or {}).get('github_scope') or {}
+            if (source.get('repository_id') != record['repository_id'] or
+                    source.get('integration_id') != link.get('integration_id') or
+                    source.get('installation_id') != record['installation_id'] or
+                    source.get('branch') != record['base_branch'] or source.get('repository') != record['repository_full_name']):
+                raise ValueError('Pull request no longer matches the reviewed GitHub scan')
         from security_engine.patch_integrity import assert_verified_patch
         digest = assert_verified_patch(remediation)
         source = remediation.get('verified_source_commit')
@@ -208,6 +217,14 @@ class WorkerRepository:
         if not project or asset.get('project_id') != str(project['_id']):
             raise ValueError('Pull request project authorization changed')
         return remediation, finding, asset, integration, repository
+
+    async def renew_pull_request_claim(self, record):
+        now = datetime.now(timezone.utc)
+        result = await self.db.pull_requests.update_one(
+            {**self.owned_pull_request(record), 'claim_expires_at': {'$gt': now}},
+            {'$set': {'claim_expires_at': now + timedelta(seconds=self.lease_seconds)}})
+        if not result.matched_count:
+            raise RunChanged('Pull request operation is no longer owned by this worker')
 
     async def complete_pull_request(self, record, commit_sha, pull_request):
         now = datetime.now(timezone.utc)
@@ -363,6 +380,18 @@ class WorkerRepository:
         before = ScannerResult.model_validate({key: scan[key] for key in
             ('scanner', 'scanner_version', 'configuration', 'started_at', 'completed_at',
              'exit_code', 'results', 'errors', 'metadata') if key in scan})
+        if remediation.get('github_mission_id'):
+            from mission_orchestration.github_scope import authorized_github_scope, github_assessment_mode
+            mission = await self.db.missions.find_one(scope.query(_id=object_id(remediation['github_mission_id']),
+                source_commit=source_commit, asset_id=str(asset['_id']), project_id=str(project['_id']),
+                mission_type='github_repository_assessment'))
+            current = await authorized_github_scope(self.db, scope.organization_id, asset)
+            org = await self.db.client_companies.find_one({'_id': object_id(scope.organization_id)})
+            if (not current or not mission or current != mission.get('github_scope') or
+                    project.get('status') != 'active' or asset.get('status') != 'active' or
+                    (org or {}).get('status') != 'active' or await github_assessment_mode(self.db, org) == 'deny'):
+                raise ValueError('GitHub verification scope changed')
+            return mission, finding, proposal, before
         from security_engine.policy import authorize_repository
         snapshot = authorize_repository(scope, project, asset, grants)
         return snapshot, finding, proposal, before
@@ -388,7 +417,8 @@ class WorkerRepository:
             raw = after_scan.model_dump(mode='python') | {
                 '_id': ObjectId(), 'organization_id': remediation['organization_id'],
                 'project_id': remediation['project_id'], 'asset_id': remediation['asset_id'],
-                'remediation_id': str(remediation['_id']), 'phase': 'after_patch', 'created_at': now}
+                'remediation_id': str(remediation['_id']), 'phase': 'after_patch', 'created_at': now,
+                'security_run_id': f"patch:{remediation['_id']}:{remediation.get('verification_attempts', 1)}"}
             await self.db.scanner_results.insert_one(raw, session=session)
             verified = result.status == 'verified'
             proposal_data = remediation.get('proposal')
@@ -478,8 +508,8 @@ class WorkerRepository:
             raise ValueError('Run repository asset is unavailable')
         user = await self.db.users.find_one({'_id': {'$in': [run.get('requested_by'), object_id(run.get('requested_by'))]}})
         membership, state = membership_value(user or {})
-        if (not user or user.get('status', 'active') != 'active' or user.get('role') not in {'admin', 'superadmin'} or
-                (user.get('role') != 'superadmin' and (state != 'assigned' or str(membership) != run['organization_id']))):
+        if (not user or user.get('status', 'active') != 'active' or user.get('role') != 'admin' or
+                state != 'assigned' or str(membership) != run['organization_id']):
             raise ValueError('Run requester is no longer authorized')
         from security_engine.policy import authorize_repository
         return scope, project, asset, authorize_repository(scope, project, asset, grants)

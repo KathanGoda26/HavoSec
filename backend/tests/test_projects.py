@@ -51,13 +51,13 @@ class Collection:
         self.documents = []
         self.fail_insert = False
 
-    def find(self, query):
+    def find(self, query, session=None):
         return Cursor([doc for doc in self.documents if matches(doc, query)])
 
     async def count_documents(self, query):
         return sum(matches(doc, query) for doc in self.documents)
 
-    async def find_one(self, query):
+    async def find_one(self, query, session=None):
         return deepcopy(next((doc for doc in self.documents if matches(doc, query)), None))
 
     async def insert_one(self, document, session=None):
@@ -106,6 +106,7 @@ class Database:
         self.projects = Collection()
         self.activity_events = Collection()
         self.client_companies = Collection()
+        self.github_scan_policies = Collection()
         self.client_companies.documents = [{'_id': ObjectId(org), 'status': 'active'} for org in [ORG_A, ORG_B]]
         self.client = self
 
@@ -235,9 +236,9 @@ def test_inactive_organization_and_explicit_superadmin_scope():
     assert request(app, 'GET', '/api/projects?organization_id=' + ORG_B).status_code == 403
     identity['role'] = 'superadmin'
     assert request(app, 'GET', '/api/projects').status_code == 403
-    assert request(app, 'POST', '/api/projects?organization_id=' + ORG_B, json={'name': 'Platform-created'}).status_code == 201
-    assert db.projects.documents[0]['organization_id'] == ORG_B
-    assert request(app, 'GET', '/api/activity?organization_id=' + ORG_B).json()['total'] == 1
+    assert request(app, 'POST', '/api/projects?organization_id=' + ORG_B, json={'name': 'Platform-created'}).status_code == 403
+    assert not db.projects.documents
+    assert request(app, 'GET', '/api/activity?organization_id=' + ORG_B).status_code == 403
     db.client_companies.documents[1]['status'] = 'inactive'
     assert request(app, 'GET', '/api/projects?organization_id=' + ORG_B).status_code == 403
 

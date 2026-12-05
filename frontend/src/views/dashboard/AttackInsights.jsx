@@ -15,16 +15,20 @@ function Findings() {
   const [searchParams] = useSearchParams()
   const selectedProjectId = projectId || searchParams.get('project_id') || ''
   const role = useAuthStore(state => state.user?.role)
-  const canManage = role === USER_ROLES.ADMIN || role === USER_ROLES.SUPERADMIN
+  const canManage = role === USER_ROLES.SECURITY_ANALYST
+  const assetId = searchParams.get('asset_id') || ''
+  const orgId = null
   const [severity, setSeverity] = useState('')
   const [status, setStatus] = useState('')
   const [selected, setSelected] = useState(null)
   const [mutationError, setMutationError] = useState('')
-  const params = { limit: 100, ...(selectedProjectId && { project_id: selectedProjectId }),
+  const focused = searchParams.get('finding_id')
+  const detail = usePollingResource(() => focused ? securityApi.getFinding(focused) : Promise.resolve(null), [focused])
+  const params = { limit: 100, ...(assetId && { asset_id: assetId }), ...(orgId && { organization_id: orgId }), ...(selectedProjectId && { project_id: selectedProjectId }),
     ...(severity && { severity }), ...(status && { status }) }
   const { data, loading, error, reload } = usePollingResource(
-    () => securityApi.listFindings(params), [selectedProjectId, severity, status])
-  const findings = data?.items || []
+    () => securityApi.listFindings(params), [selectedProjectId, assetId, orgId, severity, status])
+  const findings = focused ? (detail.data?.id === focused ? [detail.data] : []) : data?.items || []
   const counts = useMemo(() => Object.fromEntries(SEVERITIES.map(level =>
     [level, findings.filter(finding => finding.severity === level).length])), [findings])
   const sorted = useMemo(() => [...findings].sort((a, b) =>
@@ -35,7 +39,7 @@ function Findings() {
     setMutationError('')
     try {
       const updated = await securityApi.updateFinding(finding.id, nextStatus)
-      setSelected(updated); reload()
+      setSelected(updated); reload(); if (focused) detail.reload()
     } catch (requestError) {
       setMutationError(getApiError(requestError, 'The finding status could not be updated.'))
     }
@@ -53,6 +57,7 @@ function Findings() {
       </select>
     </div>
     <ResourceState loading={loading} error={error} onRetry={reload} noun="findings" />
+    {focused && <ResourceState {...detail} onRetry={detail.reload} noun="selected finding" />}
     {!loading && !error && <>
       <div className="summary-grid">{SEVERITIES.slice(0, 4).map(level => <div key={level} className={`summary-card ${level}`}>
         <div className="card-content"><h4>{level}</h4><p className="card-value">{counts[level]}</p><span className="card-label">Visible findings</span></div>

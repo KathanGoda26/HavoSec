@@ -1,3 +1,4 @@
+import AccountPanel from './AccountPanel'
 import React, { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import apiClient from '@/services/apiClient'
@@ -11,6 +12,7 @@ function ResetPassword() {
   const [isLoading, setIsLoading] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [error, setError] = useState('')
+  const [checking, setChecking] = useState(true)
   const [tokenError, setTokenError] = useState(false)
   const [token, setToken] = useState('')
 
@@ -18,8 +20,12 @@ function ResetPassword() {
     const queryParams = new URLSearchParams(location.search)
     const tokenVal = queryParams.get('token')
 
+    let active = true
+    setChecking(true)
+    setTokenError(false)
     if (!tokenVal) {
       setTokenError(true)
+      setChecking(false)
       return
     }
 
@@ -32,11 +38,14 @@ function ResetPassword() {
           token: tokenVal,
         })
       } catch (err) {
-        setTokenError(true)
+        if (active) setTokenError(true)
+      } finally {
+        if (active) setChecking(false)
       }
     }
 
     verifyToken()
+    return () => { active = false }
   }, [location.search])
 
   const handleSubmit = async (e) => {
@@ -72,19 +81,13 @@ function ResetPassword() {
   }
 
   return (
-    <div className="reset-password-page">
+    <AccountPanel title={tokenError ? 'Link unavailable' : isSuccess ? 'Password updated' : 'Set a new password'}
+      description={tokenError || isSuccess ? '' : 'Choose a password for your HavoSec workspace.'}>
       <DynamicSEO page="reset-password" />
-      <div className="auth-container glass">
-        <div className="auth-header">
-          <h1 className="heading-luxury">Set New Password</h1>
-          <p className="auth-subtitle">Enter your new password below</p>
-        </div>
-
         {/* Invalid Token State */}
-        {tokenError ? (
-          <div className="error-state" data-testid="token-error">
-            <div className="error-icon">✕</div>
-            <h2>Invalid or Expired Link</h2>
+        {checking ? <p role="status">Checking your reset link…</p> : tokenError ? (
+          <div className="account-result" data-testid="token-error">
+
             <p>This password reset link is invalid or has expired.</p>
             <Link to="/auth/forgot-password" className="action-link">
               Request New Link
@@ -92,9 +95,8 @@ function ResetPassword() {
           </div>
         ) : isSuccess ? (
           /* Success State */
-          <div className="success-message" data-testid="success-message">
-            <div className="success-icon">✓</div>
-            <h2>Password Reset Successfully</h2>
+          <div className="account-result" data-testid="success-message">
+
             <p>
               Your password has been changed. You can now log in with your new
               password.
@@ -116,7 +118,7 @@ function ResetPassword() {
                 id="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                type="password"
+                type="password" autoComplete="new-password"
                 placeholder="Enter new password"
                 required
                 minLength={8}
@@ -132,7 +134,7 @@ function ResetPassword() {
                 id="confirmPassword"
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
-                type="password"
+                type="password" autoComplete="new-password"
                 placeholder="Confirm new password"
                 required
                 disabled={isLoading}
@@ -141,7 +143,7 @@ function ResetPassword() {
             </div>
 
             {error && (
-              <div className="error-message" data-testid="error-message">
+              <div role="alert" className="error-message" data-testid="error-message">
                 {error}
               </div>
             )}
@@ -157,8 +159,7 @@ function ResetPassword() {
             </button>
           </form>
         )}
-      </div>
-    </div>
+    </AccountPanel>
   )
 }
 

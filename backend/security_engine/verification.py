@@ -33,6 +33,20 @@ def _counts(records):
     return {name: values.get(name, 0) for name in ('critical', 'high', 'medium', 'low', 'info')}
 
 
+def check_github_comparison(result, finding, before, after):
+    evidence = finding['evidence']
+    target = (evidence['rule_id'], evidence['path'], evidence['start_line'])
+    if (before.errors or after.errors or after.scanner_version != before.scanner_version or
+            set(before.metadata['scanned_paths']) != set(after.metadata['scanned_paths']) or
+            not any(_key(_record(hit)) == target for hit in before.results)):
+        return result.model_copy(update={'status': 'inconclusive', 'original_finding_present': None,
+                                         'summary': 'The original match or comparable scan coverage could not be verified.'})
+    if any(_stable_key(_record(hit)) == target[:2] for hit in after.results):
+        return result.model_copy(update={'status': 'failed', 'original_finding_present': True,
+                                         'summary': 'The target rule still matches in the affected file.'})
+    return result
+
+
 def compare_semgrep(remediation_id, finding, before_scan, after_scan):
     before = [_record(item) for item in before_scan.results]
     after = [_record(item) for item in after_scan.results]

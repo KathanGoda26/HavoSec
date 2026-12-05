@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import { useSecurityStore } from '@/stores/securityStore'
 import ArchitectureDiagram from '@/components/ArchitectureDiagram'
+import DashboardLoader from '@/components/ui/DashboardLoader'
 import {
   ArrowPathIcon,
   MagnifyingGlassIcon,
@@ -378,10 +379,7 @@ function ArchitectureMap() {
 
       {/* Loading State */}
       {loading && !selectedScan ? (
-        <div className="loading-container">
-          <div className="loading-spinner-large"></div>
-          <p>Loading architecture data...</p>
-        </div>
+        <DashboardLoader label="Loading architecture data…" />
       ) : !selectedScan ? (
         /* Empty State */
         <div className="empty-state">

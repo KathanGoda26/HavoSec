@@ -16,8 +16,6 @@ def audit_memberships(accounts, organizations):
     issues = []
     valid = 0
     for account in accounts:
-        if normalize_role(account.get('role')) == 'superadmin':
-            continue
         identity, state = membership_value(account)
         if state == 'assigned':
             if not ObjectId.is_valid(identity):

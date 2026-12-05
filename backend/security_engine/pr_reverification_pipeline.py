@@ -1,6 +1,7 @@
 """Re-scan the exact remote GitHub PR commit before declaring review readiness."""
 
 from pathlib import PurePosixPath
+from hashlib import sha256
 from types import SimpleNamespace
 
 from integrations.github.client import GitHubAPIError
@@ -35,6 +36,27 @@ class PullRequestReverificationPipeline:
             await self.storage.load_pull_request_reverification_context(record))
         client = self.client_factory(integration['installation_id'])
         repository, commit_sha = record['repository_full_name'], record['commit_sha']
+        if remediation.get('github_mission_id'):
+            from mission_orchestration.fixture_assessment import IsolatedSemgrepScanner
+            from mission_orchestration.github_assessment import fetch_source
+            from security_engine.scanners.semgrep import RULES
+            from security_engine.verification import check_github_comparison
+            repo_id = record['repository_id']
+            if await client.get_branch_head(repository, record['branch'], read_repository_id=repo_id) != commit_sha:
+                raise ValueError('Pull request branch changed')
+            with self.workspace_factory(str(record['_id'])) as workspace:
+                names, _, gaps = await fetch_source(client, {'repository': repository, 'repository_id': repo_id},
+                                                    commit_sha, workspace.artifacts, workspace.repository)
+                rules = RULES.read_bytes()
+                if gaps or not names or sha256(rules).hexdigest() != before_scan.metadata.get('rules_sha256'):
+                    raise ValueError('Pull request verification scope changed')
+                (workspace.artifacts / 'rules.yml').write_bytes(rules)
+                scanner = IsolatedSemgrepScanner(timeout=55, max_output_bytes=2_000_000, max_findings=150, targets=names)
+                after = await scanner.scan(workspace)
+                result = compare_semgrep(record['remediation_id'], finding, before_scan, after)
+                result = check_github_comparison(result, finding, before_scan, after)
+            await self.storage.complete_pull_request_reverification(record, result)
+            return result.status
         if await client.get_branch_head(repository, record['branch']) != commit_sha:
             raise ValueError('Pull request branch no longer matches the recorded commit')
         commit = await client.get_commit(repository, commit_sha)

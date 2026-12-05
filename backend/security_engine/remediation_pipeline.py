@@ -2,6 +2,7 @@
 import asyncio
 import logging
 from collections import deque
+from hashlib import sha256
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 
@@ -51,11 +52,15 @@ class RemediationPipeline:
             remediation, self.grants)
         await self.repository.heartbeat_remediation(remediation)
         with self.workspace_factory(str(remediation['_id'])) as workspace:
-            checkout = await self.checkout.checkout_revision(
-                snapshot, workspace.paths.original, workspace.paths.artifacts,
-                remediation['source_commit'])
-            if checkout.commit_sha != remediation['source_commit']:
-                raise ExecutionError('Exact source revision verification failed')
+            scanner = self.scanner
+            if remediation.get('github_mission_id'):
+                scanner = await self.prepare_github_scan(snapshot, before_scan, workspace)
+            else:
+                checkout = await self.checkout.checkout_revision(
+                    snapshot, workspace.paths.original, workspace.paths.artifacts,
+                    remediation['source_commit'])
+                if checkout.commit_sha != remediation['source_commit']:
+                    raise ExecutionError('Exact source revision verification failed')
             if proposal is None:
                 if self.agent is None:
                     raise ValueError('Automated proposal generation is unavailable')
@@ -74,11 +79,35 @@ class RemediationPipeline:
             await self.repository.heartbeat_remediation(remediation)
             scan_artifacts = workspace.paths.artifacts / 'after-scan'
             scan_artifacts.mkdir()
-            after_scan = await self.scanner.scan(SimpleNamespace(
+            if remediation.get('github_mission_id'):
+                if not set(proposal.affected_files).issubset(scanner.targets):
+                    raise ExecutionError('Patch modifies files outside the scan')
+                (scan_artifacts / 'rules.yml').write_bytes((workspace.paths.artifacts / 'rules.yml').read_bytes())
+            after_scan = await scanner.scan(SimpleNamespace(
                 repository=workspace.paths.patched, artifacts=scan_artifacts))
             result = compare_semgrep(str(remediation['_id']), finding, before_scan, after_scan)
+            if remediation.get('github_mission_id'):
+                from security_engine.verification import check_github_comparison
+                result = check_github_comparison(result, finding, before_scan, after_scan)
             await self.repository.complete_remediation(remediation, result, after_scan)
         return result.status
+
+    async def prepare_github_scan(self, mission, before, workspace):
+        from mission_orchestration.fixture_assessment import IsolatedSemgrepScanner, SCANNER_VERSION
+        from mission_orchestration.github_assessment import fetch_source
+        from mission_orchestration.github_scope import github_read_client
+        from security_engine.scanners.semgrep import RULES
+
+        target = mission['github_scope']
+        names, _, gaps = await fetch_source(github_read_client(target), target, mission['source_commit'],
+                                            workspace.paths.artifacts, workspace.paths.original)
+        rules = RULES.read_bytes()
+        report = mission['assessment_report']
+        if (report['status'] != 'complete' or gaps or not names or before.scanner_version != SCANNER_VERSION
+                or set(names) != set(before.metadata['scanned_paths']) or sha256(rules).hexdigest() != report['rules_sha256']):
+            raise ExecutionError('Verification coverage changed since the baseline')
+        (workspace.paths.artifacts / 'rules.yml').write_bytes(rules)
+        return IsolatedSemgrepScanner(timeout=55, max_output_bytes=2_000_000, max_findings=150, targets=names)
 
 
 def _safe_failure(exc):

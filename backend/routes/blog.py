@@ -55,7 +55,7 @@ async def get_post(post_id: str, request: Request):
     post["id"] = str(post.pop("_id"))
     return {"post": post}
 
-@router.post("/", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.post("/", dependencies=[Depends(require_roles())])
 async def create_post(request: Request):
     db = request.app.state.db
     data = await request.json()
@@ -81,7 +81,7 @@ async def create_post(request: Request):
     
     return {"message": "Post created", "post": post_doc}
 
-@router.put("/{post_id}", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.put("/{post_id}", dependencies=[Depends(require_roles())])
 async def update_post(post_id: str, request: Request):
     db = request.app.state.db
     data = await request.json()
@@ -101,7 +101,7 @@ async def update_post(post_id: str, request: Request):
     
     return {"message": "Post updated"}
 
-@router.delete("/{post_id}", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.delete("/{post_id}", dependencies=[Depends(require_roles())])
 async def delete_post(post_id: str, request: Request):
     db = request.app.state.db
     

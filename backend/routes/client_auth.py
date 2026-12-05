@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from datetime import datetime, timedelta
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
+from pymongo.errors import PyMongoError
 import bcrypt
-from utils.auth import create_access_token, get_current_user, serialize_user
+from utils.auth import create_access_token, get_current_user, serialize_user, possible_ids, connect_assets
 from pymongo.errors import ServerSelectionTimeoutError, AutoReconnect
 
 router = APIRouter()
@@ -43,7 +46,9 @@ async def login(request: Request):
             raise HTTPException(status_code=403, detail="Account is deactivated")
         
         # Robust password type checks (handles both str and bytes)
-        stored_password = user["password"]
+        stored_password = user.get("password")
+        if not stored_password:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
         if isinstance(stored_password, str):
             stored_password = stored_password.encode('utf-8')
         
@@ -112,3 +117,44 @@ async def login(request: Request):
 @router.get("/me")
 async def get_profile(user=Depends(get_current_user)):
     return {"user": user}
+
+
+class RequestedAsset(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    category: Literal["repository", "website", "application", "api", "cloud", "network", "iot", "automotive"]
+    name: str = Field(min_length=1, max_length=160)
+
+
+class SecurityRequirements(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    assets: list[RequestedAsset] = Field(min_length=1, max_length=100)
+
+
+@router.get("/security-requirements")
+async def get_requirements(request: Request, user=Depends(get_current_user)):
+    try:
+        account = await request.app.state.db.users.find_one(
+            {"_id": {"$in": possible_ids(user["id"])}}, {"securityRequirements.assets": 1}
+        )
+    except PyMongoError as exc:
+        raise HTTPException(503, "Unable to load security requirements") from exc
+    if account is None:
+        raise HTTPException(404, "Account unavailable")
+    return {"assets": account.get("securityRequirements", {}).get("assets", [])}
+
+
+@router.put("/security-requirements")
+async def save_requirements(payload: SecurityRequirements, request: Request, user=Depends(connect_assets)):
+    assets = [asset.model_dump() for asset in payload.assets]
+    if len({(item["category"], item["name"].casefold()) for item in assets}) != len(assets):
+        raise HTTPException(422, "Each asset should appear only once")
+    try:
+        result = await request.app.state.db.users.update_one(
+            {"_id": {"$in": possible_ids(user["id"])}},
+            {"$set": {"securityRequirements": {"assets": assets, "updatedAt": datetime.utcnow()}}},
+        )
+    except PyMongoError as exc:
+        raise HTTPException(503, "Unable to save security requirements") from exc
+    if not result.matched_count:
+        raise HTTPException(404, "Account unavailable")
+    return {"user": {**user, "hasSecurityRequirements": True}}

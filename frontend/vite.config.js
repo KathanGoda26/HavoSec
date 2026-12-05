@@ -21,6 +21,7 @@ export default defineConfig({
     },
   },
   build: {
+    rollupOptions: { input: { app: fileURLToPath(new URL('./index.html', import.meta.url)), floating: fileURLToPath(new URL('./design-preview/floating.html', import.meta.url)) } },
     outDir: 'dist',
     sourcemap: true
   }

@@ -220,5 +220,5 @@ def test_platform_scope_and_customer_selector_rejection(path):
     assert request(app, 'GET', path + '?organization_id=' + ORG_A).status_code == 403
     identity['role'] = 'superadmin'
     assert request(app, 'GET', path).status_code == 403
-    assert request(app, 'GET', path + '?organization_id=' + ORG_A).json()['total'] == 1
-    assert request(app, 'GET', path + '?organization_id=' + ORG_B).json()['total'] == 0
+    assert request(app, 'GET', path + '?organization_id=' + ORG_A).status_code == 403
+    assert request(app, 'GET', path + '?organization_id=' + ORG_B).status_code == 403

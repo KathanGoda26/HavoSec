@@ -1,8 +1,9 @@
 import React from 'react'
 import { getApiError } from '@/services/apiClient'
+import DashboardLoader from './DashboardLoader'
 
-export default function ResourceState({ loading, error, onRetry, noun = 'data' }) {
-  if (loading) return <div className="empty-state" role="status"><h2>Loading {noun}…</h2></div>
+export default function ResourceState({ loading, error, onRetry, noun = 'data', loaderVariant }) {
+  if (loading) return <DashboardLoader label={`Loading ${noun}…`} variant={loaderVariant} />
   if (!error) return null
   return <div className="empty-state" role="alert">
     <h2>Unable to load {noun}</h2>

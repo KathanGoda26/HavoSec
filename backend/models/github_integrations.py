@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -45,6 +46,15 @@ class GitHubRepositoryResponse(BaseModel):
 class GitHubRepositoryAuthorizationUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     authorized: bool
+
+
+class GitHubAuthorizationResult(GitHubRepositoryResponse):
+    baseline_mission_id: str | None = None
+    baseline_error: str | None = None
+
+
+class GitHubScanPolicy(BaseModel):
+    mode: Literal['deny', 'allow', 'require_approval']
 
 
 class GitHubRepositorySyncItem(BaseModel):

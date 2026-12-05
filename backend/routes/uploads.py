@@ -25,7 +25,7 @@ def generate_unique_filename(original_filename: str) -> str:
     timestamp = datetime.now().strftime("%Y%m%d%H%M%S")
     return f"{timestamp}_{unique_id}{ext}"
 
-@router.post("/", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.post("/", dependencies=[Depends(require_roles())])
 async def upload_image(file: UploadFile = File(...)):
     """Upload an image file"""
     
@@ -62,7 +62,7 @@ async def upload_image(file: UploadFile = File(...)):
         "type": file.content_type
     }
 
-@router.post("/multiple", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.post("/multiple", dependencies=[Depends(require_roles())])
 async def upload_multiple_images(files: list[UploadFile] = File(...)):
     """Upload multiple image files"""
     
@@ -116,7 +116,7 @@ async def get_image(filename: str):
     
     return FileResponse(file_path)
 
-@router.delete("/images/{filename}", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.delete("/images/{filename}", dependencies=[Depends(require_roles())])
 async def delete_image(filename: str):
     """Delete an uploaded image"""
     
@@ -129,7 +129,7 @@ async def delete_image(filename: str):
     
     return {"success": True, "message": "Image deleted successfully"}
 
-@router.get("/", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.get("/", dependencies=[Depends(require_roles())])
 async def list_images():
     """List all uploaded images"""
     

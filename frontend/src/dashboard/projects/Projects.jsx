@@ -3,29 +3,7 @@ import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import Card from '@/components/ui/Card'
 import ResourceState from '@/components/ui/ResourceState'
 import usePollingResource from '@/hooks/usePollingResource'
-import { securityApi, displayDate } from '@/services/securityApi'
-
-export default function Projects() {
-  const { data, loading, error, reload } = usePollingResource(
-    () => securityApi.listProjects({ limit: 100 }), [])
-  const projects = data?.items || []
-  return (
-    <div className="projects-page">
-      <h1 className="page-title">Projects</h1>
-      <p className="page-subtitle">Organization-scoped applications and repositories managed by HavoSec.</p>
-      <ResourceState loading={loading} error={error} onRetry={reload} noun="projects" />
-      {!loading && !error && (projects.length ? <div className="projects-grid">
-        {projects.map(project => (
-          <Card key={project.id} title={project.name} footer={<Link className="btn-primary" to={`/dashboard/projects/${project.id}/overview`}>Open Project</Link>}>
-            <p>{project.description || 'No project description provided.'}</p>
-            <span className="status-badge">{project.status}</span>
-            <p>Created {displayDate(project.created_at)}</p>
-          </Card>
-        ))}
-      </div> : <div className="empty-state"><h2>No Projects</h2><p>No projects are available in this workspace.</p></div>)}
-    </div>
-  )
-}
+import { securityApi } from '@/services/securityApi'
 
 export function ProjectLayout() {
   const { projectId } = useParams()
@@ -34,7 +12,7 @@ export function ProjectLayout() {
   if (loading || error) return <ResourceState loading={loading} error={error} onRetry={reload} noun="project" />
   return (
     <div className="projects-page">
-      <Link to="/dashboard/projects">← Projects</Link>
+      <Link to="/dashboard/overview">← Overview</Link>
       <h1 className="page-title">{project.name}</h1>
       <p className="page-subtitle">{project.description || 'No project description provided.'} · {project.status}</p>
       <nav className="project-tabs" aria-label="Project sections">

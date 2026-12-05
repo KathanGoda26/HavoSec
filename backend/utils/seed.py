@@ -35,7 +35,7 @@ async def seed_database(db):
             "firstName": "Client",
             "lastName": "User",
             "company": "HavoSec",
-            "role": "user",
+            "role": "viewer",
             "status": "active",
             "isActive": True,
             "emailVerified": True,

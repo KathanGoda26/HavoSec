@@ -48,7 +48,7 @@ def serialize_user(account: dict, source: str) -> dict:
     active = account.get("status", "active") == "active" and account.get("isActive", True) is not False
     role = normalize_role(account.get("role"))
     organization_id, _ = membership_value(account)
-    return {"id": str(account["_id"]), "email": account.get("email", ""), "firstName": account.get("firstName", ""), "lastName": account.get("lastName", ""), "company": account.get("company", ""), "organizationId": str(organization_id) if organization_id else None, "role": role, "status": "active" if active else "inactive", "permissions": permissions_for(role), "emailVerified": account.get("emailVerified", False), "accountSource": source}
+    return {"id": str(account["_id"]), "email": account.get("email", ""), "firstName": account.get("firstName", ""), "lastName": account.get("lastName", ""), "company": account.get("company", ""), "organizationId": str(organization_id) if organization_id else None, "role": role, "status": "active" if active else "inactive", "permissions": permissions_for(role), "emailVerified": account.get("emailVerified", False), "accountSource": source, "hasSecurityRequirements": bool((account.get("securityRequirements") or {}).get("assets"))}
 
 async def get_current_user(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)):
     if not credentials or credentials.scheme.lower() != "bearer":
@@ -63,12 +63,14 @@ async def get_current_user(request: Request, credentials: HTTPAuthorizationCrede
 require_authenticated_user = get_current_user
 
 def require_roles(*roles: UserRole | str):
-    allowed = {normalize_role(role) for role in roles}
+    allowed = {UserRole(role).value for role in roles}
     async def dependency(user=Depends(get_current_user)):
         if user["role"] not in allowed: raise HTTPException(status_code=403, detail="Insufficient permissions")
         return user
     return dependency
 
+connect_assets = require_roles(UserRole.SECURITY_ANALYST, UserRole.ADMIN)
+manage_customer_records = require_roles(UserRole.SECURITY_ANALYST, UserRole.ADMIN)
+
 def organization_scope(user: dict, field: str = "organizationId") -> dict:
-    if user["role"] == UserRole.SUPERADMIN.value: return {}
     return {field: user.get("organizationId") or "__unassigned__"}

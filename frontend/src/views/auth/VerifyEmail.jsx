@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import apiClient from '@/services/apiClient'
 import { useAuthStore } from '@/stores/authStore'
 import DynamicSEO from '@/components/DynamicSEO'
+import AccountPanel from './AccountPanel'
 
 function VerifyEmail() {
   const location = useLocation()
@@ -63,9 +64,8 @@ function VerifyEmail() {
   }
 
   return (
-    <div className="verify-email-page">
+    <AccountPanel title={isLoading ? 'Verifying your email' : isSuccess ? 'Email verified' : 'Verification failed'}>
       <DynamicSEO page="verify-email" />
-      <div className="auth-container glass">
         {/* Loading State */}
         {isLoading ? (
           <div className="loading-state">
@@ -74,9 +74,7 @@ function VerifyEmail() {
           </div>
         ) : isSuccess ? (
           /* Success State */
-          <div className="success-message" data-testid="success-message">
-            <div className="success-icon">✓</div>
-            <h2>Email Verified!</h2>
+          <div className="account-result" data-testid="success-message">
             <p>
               Your email has been successfully verified. You now have full access to
               all features.
@@ -87,9 +85,7 @@ function VerifyEmail() {
           </div>
         ) : (
           /* Error State */
-          <div className="error-state" data-testid="error-state">
-            <div className="error-icon">✕</div>
-            <h2>Verification Failed</h2>
+          <div className="account-result" data-testid="error-state">
             <p>
               {error || 'This verification link is invalid or has expired.'}
             </p>
@@ -107,8 +103,7 @@ function VerifyEmail() {
             </div>
           </div>
         )}
-      </div>
-    </div>
+    </AccountPanel>
   )
 }
 

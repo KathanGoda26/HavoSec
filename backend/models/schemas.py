@@ -41,7 +41,7 @@ class ClientUser(BaseModel):
     firstName: str
     lastName: str
     company: str
-    role: UserRole = UserRole.USER
+    role: UserRole = UserRole.VIEWER
     status: str = "active"
     organizationId: Optional[str] = None
 

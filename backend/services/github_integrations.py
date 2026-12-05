@@ -37,9 +37,11 @@ class GitHubIntegrationService:
             "expires_at": now + self.STATE_TTL,
         }
 
-    async def complete_connection(self, state, installation_id: int):
+    async def complete_connection(self, state, installation_id: int, scope, actor_id):
         now = datetime.now(timezone.utc)
-        consumed = await self.repository.consume_connection_state(self._state_hash(state), now)
+        consumed = await self.repository.consume_connection_state(
+            self._state_hash(state), now, scope.organization_id, actor_id
+        )
         if not consumed:
             raise HTTPException(400, "GitHub connection state is invalid or expired")
 
@@ -52,7 +54,6 @@ class GitHubIntegrationService:
             if not installation.get(field):
                 raise HTTPException(502, "GitHub installation metadata is incomplete")
 
-        scope = _StoredScope(consumed["organization_id"])
         existing_owner = await self.repository.find_installation_owner(installation_id)
         if existing_owner and existing_owner.get("organization_id") != scope.organization_id:
             raise HTTPException(409, "GitHub installation is already connected")
@@ -70,6 +71,14 @@ class GitHubIntegrationService:
     async def get(self, scope):
         integration = await self.repository.get(scope)
         return document_view(integration) if integration else None
+
+    async def disconnect(self, scope):
+        now = datetime.now(timezone.utc)
+        await self.repository.clear_connection_states(scope)
+        await self.repository.mark_disconnected(scope, {
+            "status": "disconnected", "last_synced_at": None, "updated_at": now,
+        })
+        await self.repository.revoke_missing_repositories(scope, [], {"updated_at": now})
 
     async def sync_repositories(self, scope, *, integration=None, client=None):
         integration = integration or await self.repository.get(scope)
@@ -125,11 +134,3 @@ class GitHubIntegrationService:
         return hashlib.sha256(state.encode("utf-8")).hexdigest()
 
 
-class _StoredScope:
-    def __init__(self, organization_id):
-        self.organization_id = organization_id
-
-    def query(self, **filters):
-        if "organization_id" in filters:
-            raise ValueError("Organization scope cannot be overridden")
-        return {**filters, "organization_id": self.organization_id}

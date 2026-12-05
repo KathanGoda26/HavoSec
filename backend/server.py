@@ -15,6 +15,8 @@ from core.database import load_backend_environment, DatabaseSettings, create_dat
 
 load_backend_environment()
 
+from core.domain_api import domain_scope
+from core.database import get_database
 from utils.auth import require_roles
 from utils.roles import UserRole
 
@@ -24,7 +26,6 @@ from routes.client_auth import router as client_auth_router
 from routes.content import router as content_router
 from routes.blog import router as blog_router
 from routes.demo_requests import router as demo_router
-from routes.clients import router as clients_router
 from routes.client_dashboard import router as client_dashboard_router
 from routes.uploads import router as uploads_router
 from routes.password_reset import router as password_reset_router
@@ -34,6 +35,7 @@ from routes.seo import router as seo_router
 from routes.projects import router as projects_router
 from routes.activity import router as activity_router
 from routes.assets import router as assets_router
+from routes.surface_assessments import router as surface_assessments_router
 from routes.security_runs import router as security_runs_router
 from routes.missions import router as missions_router
 from routes.findings import router as findings_router
@@ -84,6 +86,7 @@ app.add_middleware(
 # Include routers
 app.include_router(projects_router, prefix="/api/projects", tags=["Projects"])
 app.include_router(activity_router, prefix="/api/activity", tags=["Activity"])
+app.include_router(surface_assessments_router, prefix="/api/assets", tags=["Website and application assessments"])
 app.include_router(assets_router, prefix="/api/assets", tags=["Assets"])
 app.include_router(security_runs_router, prefix="/api/security-runs", tags=["Security Runs"])
 app.include_router(missions_router, prefix="/api/missions", tags=["Missions"])
@@ -92,16 +95,11 @@ app.include_router(remediations_router, prefix="/api/remediations", tags=["Remed
 app.include_router(domain_overview_router, prefix="/api/domain/overview", tags=["Domain Overview"])
 app.include_router(github_integrations_router, prefix="/api/integrations/github", tags=["GitHub Integration"])
 app.include_router(github_webhooks_router, prefix="/api/webhooks", tags=["GitHub Webhooks"])
-admin_dependencies = [Depends(require_roles(UserRole.SUPERADMIN))]
 app.include_router(admin_auth_router, prefix="/api/admin/auth", tags=["Admin Auth"])
-app.include_router(content_router, prefix="/api/admin/content", tags=["Admin Content"], dependencies=admin_dependencies)
 app.include_router(content_router, prefix="/api/content", tags=["Public Content"])
-app.include_router(blog_router, prefix="/api/admin/blog", tags=["Admin Blog"], dependencies=admin_dependencies)
 app.include_router(blog_router, prefix="/api/blog", tags=["Public Blog"])
-app.include_router(demo_router, prefix="/api/admin/demo-requests", tags=["Admin Demo"], dependencies=admin_dependencies)
 app.include_router(demo_router, prefix="/api/demo", tags=["Public Demo"])
 app.include_router(demo_router, prefix="/api/book-demo", tags=["Book Demo"])
-app.include_router(clients_router, prefix="/api/admin/clients", tags=["Admin Clients"], dependencies=admin_dependencies)
 app.include_router(client_auth_router, prefix="/api/auth", tags=["Client Auth"])
 app.include_router(client_dashboard_router, prefix="/api/dashboard", tags=["Client Dashboard"])
 app.include_router(uploads_router, prefix="/api/uploads", tags=["File Uploads"])
@@ -109,26 +107,13 @@ app.include_router(password_reset_router, prefix="/api/auth", tags=["Password Re
 app.include_router(notifications_router, prefix="/api/notifications", tags=["Notifications"])
 app.include_router(architecture_router, tags=["Architecture Maps"])
 app.include_router(seo_router, prefix="/api/seo", tags=["SEO Management"])
-app.include_router(seo_router, prefix="/api/admin/seo", tags=["Admin SEO Management"], dependencies=admin_dependencies)
 
 @app.get("/api/health")
 async def health_check():
     return {"status": "OK", "service": "HavoSec API"}
 
-@app.get("/api/admin/dashboard", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
-async def admin_dashboard():
-    from routes.blog import get_blog_stats
-    from routes.demo_requests import get_demo_stats
-    from routes.clients import get_client_stats
-    
-    blog_stats = await get_blog_stats(app.state.db)
-    demo_stats = await get_demo_stats(app.state.db)
-    client_stats = await get_client_stats(app.state.db)
-    
-    return {
-        "overview": {
-            "blog": blog_stats,
-            "demoRequests": demo_stats,
-            "clients": client_stats
-        }
-    }
+@app.get("/api/admin/dashboard", dependencies=[Depends(require_roles(UserRole.ADMIN))])
+async def admin_dashboard(scope=Depends(domain_scope), database=Depends(get_database)):
+    return {"organization_id": scope.organization_id,
+            "projects": await database.projects.count_documents(scope.query()),
+            "assets": await database.assets.count_documents(scope.query())}

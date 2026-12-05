@@ -4,6 +4,7 @@ from core.domain_api import domain_operation, domain_scope
 from models.findings import FindingUpdate, FindingResponse, FindingPage, FindingStatus, Severity, ValidationResult
 from repositories.project_resources import ProjectResourceRepository
 from routes.projects import project_service, manage_projects
+from utils.auth import manage_customer_records
 from routes.assets import asset_service
 from routes.security_runs import run_service
 from services.findings import FindingService
@@ -33,7 +34,7 @@ async def get_finding(finding_id: str, scope=Depends(domain_scope), service=Depe
 
 
 @router.patch('/{finding_id}', response_model=FindingResponse)
-async def update_finding(finding_id: str, payload: FindingUpdate, user=Depends(manage_projects),
+async def update_finding(finding_id: str, payload: FindingUpdate, user=Depends(manage_customer_records),
                          scope=Depends(domain_scope), service=Depends(finding_service)):
     return await domain_operation(service.update(scope, finding_id, user['id'], payload))
 

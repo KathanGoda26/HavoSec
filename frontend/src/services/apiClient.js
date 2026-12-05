@@ -18,7 +18,7 @@ apiClient.interceptors.request.use(config => {
 apiClient.interceptors.response.use(
   response => response,
   error => {
-    if (error.response?.status === 401 && unauthorizedHandler) unauthorizedHandler()
+    if (error.response?.status === 401 && !error.config?.skipSessionExpiry && unauthorizedHandler) unauthorizedHandler()
     return Promise.reject(error)
   }
 )

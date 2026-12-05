@@ -7,9 +7,9 @@ from utils.auth import require_roles
 from utils.roles import UserRole
 
 
-@pytest.mark.parametrize('role', [UserRole.ADMIN.value, UserRole.USER.value])
+@pytest.mark.parametrize('role', [UserRole.ADMIN.value, UserRole.VIEWER.value, UserRole.SECURITY_ANALYST.value])
 def test_platform_role_dependency_denies_customer(role):
-    guard = require_roles(UserRole.SUPERADMIN)
+    guard = require_roles()
     with pytest.raises(HTTPException) as exc:
         asyncio.run(guard(user={'role': role}))
     assert exc.value.status_code == 403
@@ -22,6 +22,5 @@ def test_platform_health_endpoint_has_superadmin_guard():
     with pytest.raises(HTTPException) as exc:
         asyncio.run(guard(user={'role': UserRole.ADMIN.value}))
     assert exc.value.status_code == 403
-    user = asyncio.run(guard(user={'role': UserRole.SUPERADMIN.value}))
-    request = Request({'type': 'http', 'app': FastAPI()})
-    assert 'systemHealth' in asyncio.run(get_system_health(request, user))
+    with pytest.raises(HTTPException):
+        asyncio.run(guard(user={'role': 'superadmin'}))

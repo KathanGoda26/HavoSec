@@ -1,0 +1,115 @@
+.workspace-rail {
+  --rail-accent: #00b090;
+  --rail-light: #69e4c4;
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 14px;
+  width: 66px;
+  z-index: 45;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--rail-accent) 40%, #282631);
+  border-radius: 20px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--rail-accent) 12%, #11151b), #11131d 75%);
+  color: #f5f4fb;
+  box-shadow: 0 12px 32px #02030a40;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.workspace-rail.rail-offensive {
+  left: auto;
+  right: 14px;
+  --rail-accent: #673ee6;
+  --rail-light: #c6b2ff;
+}
+.workspace-rail [data-rail-toggle],
+.workspace-rail .rail-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font:
+    500 14px/1.2 Ubuntu,
+    system-ui,
+    sans-serif;
+  text-align: left;
+  text-decoration: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.workspace-rail .rail-items {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #ffffff21;
+}
+.workspace-rail .rail-emblem,
+.workspace-rail .rail-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  color: var(--rail-light);
+}
+.workspace-rail svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+.workspace-rail .rail-emblem svg {
+  width: 26px;
+  height: 26px;
+}
+.workspace-rail .rail-word {
+  opacity: 0;
+}
+.workspace-rail button:focus-visible,
+.workspace-rail a:focus-visible {
+  outline: 2px solid var(--rail-light);
+  outline-offset: -2px;
+}
+.workspace-rail .rail-item:hover,
+.workspace-rail .rail-item.active,
+.workspace-rail .rail-item[aria-pressed='true'],
+.workspace-rail [data-rail-toggle]:hover {
+  background: color-mix(in srgb, var(--rail-accent) 20%, #181923);
+}
+@media (max-width: 760px) {
+  .workspace-rail {
+    top: auto;
+    bottom: 14px;
+    left: 10px;
+    transform: none;
+    padding: 7px;
+    border-radius: 15px;
+  }
+  .workspace-rail.rail-offensive {
+    right: 10px;
+  }
+  .workspace-rail[data-expanded='false'] .rail-items {
+    display: none;
+  }
+  .workspace-rail .rail-items {
+    max-height: 50dvh;
+    overflow-y: auto;
+  }
+}
+.workspace-rail .rail-emblem small {
+  font:
+    500 9px/1.1 Ubuntu,
+    system-ui,
+    sans-serif;
+  color: var(--rail-light);
+  margin: 3px 0 0;
+  letter-spacing: 0.01em;
+}
+.workspace-rail[data-expanded='true'] .rail-emblem small {
+  visibility: hidden;
+}

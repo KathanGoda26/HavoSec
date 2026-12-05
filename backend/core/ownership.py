@@ -1,8 +1,7 @@
 """Fail-closed tenant boundary for the new domain services.
 
 Legacy routes retain their existing contracts until migrated explicitly.
-No customer-supplied organization selector is accepted. Superadmin services must
-explicitly opt into selecting a single organization; there is no implicit wildcard.
+Every role is limited to its assigned company.
 """
 from dataclasses import dataclass
 from fastapi import HTTPException
@@ -24,11 +23,7 @@ class OrganizationScope:
 
 async def resolve_organization(user, repository, *, platform_organization_id=None):
     role = user.get('role')
-    if role == UserRole.SUPERADMIN.value:
-        if platform_organization_id is None:
-            raise HTTPException(403, 'Select an organization through an authorized platform operation')
-        selected = platform_organization_id
-    elif role in {UserRole.ADMIN.value, UserRole.USER.value}:
+    if role in {UserRole.ADMIN.value, UserRole.SECURITY_ANALYST.value, UserRole.VIEWER.value, "user"}:
         if platform_organization_id is not None:
             raise HTTPException(403, 'Organization selection is not permitted')
         selected = user.get('organizationId')

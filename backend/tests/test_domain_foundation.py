@@ -51,8 +51,9 @@ def test_superadmin_requires_explicit_single_organization():
     with pytest.raises(HTTPException) as error:
         run_scope({'role': 'superadmin'})
     assert error.value.status_code == 403
-    scope, _ = run_scope({'role': 'superadmin'}, {'isActive': True}, platform_organization_id=ORG_B)
-    assert scope.query() == {'organization_id': ORG_B}
+    with pytest.raises(HTTPException) as error:
+        run_scope({'role': 'superadmin'}, {'isActive': True}, platform_organization_id=ORG_B)
+    assert error.value.status_code == 403
 
 
 def test_database_failure_is_safe():

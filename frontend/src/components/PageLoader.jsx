@@ -61,7 +61,8 @@ function PageLoader() {
     .call(() => {
       setPageLoaded(true)
     })
-  }, [])
+    return () => tl.kill()
+  }, [setPageLoaded])
 
   return createPortal(
     <div className="preloader" ref={preloaderRef}>

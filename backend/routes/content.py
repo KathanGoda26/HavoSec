@@ -22,7 +22,7 @@ async def get_content(section: str, request: Request):
     
     return content
 
-@router.put("/{section}", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.put("/{section}", dependencies=[Depends(require_roles())])
 async def update_content(section: str, request: Request):
     db = request.app.state.db
     data = await request.json()

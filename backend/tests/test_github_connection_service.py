@@ -39,7 +39,7 @@ def test_invalid_or_replayed_callback_state_fails_closed():
     repository.consume_connection_state.return_value = None
 
     with pytest.raises(HTTPException) as error:
-        asyncio.run(service(repository).complete_connection("x" * 43, 159047858))
+        asyncio.run(service(repository).complete_connection("x" * 43, 159047858, OrganizationScope(ORG_A), "actor"))
 
     assert error.value.status_code == 400
     assert "token" not in error.value.detail.lower()
@@ -48,6 +48,22 @@ def test_invalid_or_replayed_callback_state_fails_closed():
 def test_short_callback_state_is_rejected_before_database_lookup():
     repository = AsyncMock()
     with pytest.raises(HTTPException) as error:
-        asyncio.run(service(repository).complete_connection("short", 159047858))
+        asyncio.run(service(repository).complete_connection("short", 159047858, OrganizationScope(ORG_A), "actor"))
     assert error.value.status_code == 400
     repository.consume_connection_state.assert_not_awaited()
+
+
+def test_disconnect_clears_pending_connections_and_revokes_repository_access():
+    repository = AsyncMock()
+    scope = OrganizationScope(ORG_A)
+
+    asyncio.run(service(repository).disconnect(scope))
+
+    repository.clear_connection_states.assert_awaited_once_with(scope)
+    disconnected_scope, changes = repository.mark_disconnected.await_args.args
+    assert disconnected_scope == scope
+    assert changes["status"] == "disconnected"
+    assert changes["last_synced_at"] is None
+    repository.revoke_missing_repositories.assert_awaited_once_with(
+        scope, [], {"updated_at": changes["updated_at"]}
+    )

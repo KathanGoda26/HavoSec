@@ -14,11 +14,10 @@ from utils.roles import normalize_role
 
 load_dotenv(Path(__file__).with_name(".env"))
 
-ROLE_RANK = {"user": 1, "admin": 2, "superadmin": 3}
+ROLE_RANK = {"viewer": 1, "security_analyst": 2, "admin": 3}
 ROLE_ACCOUNTS = (
-    ("superadmin.demo@havosec.com", "Demo", "Superadmin", "superadmin"),
     ("admin.demo@havosec.com", "Demo", "Admin", "admin"),
-    ("user.demo@havosec.com", "Demo", "User", "user"),
+    ("user.demo@havosec.com", "Demo", "Viewer", "viewer"),
 )
 
 
@@ -68,8 +67,7 @@ async def create_role_accounts(db):
             "emailVerified": True,
             "updatedAt": now,
         }
-        if role != "superadmin":
-            document["organizationId"] = organization_id
+        document["organizationId"] = organization_id
         await db.users.update_one(
             {"email": email},
             {"$set": document, "$setOnInsert": {"createdAt": now}},

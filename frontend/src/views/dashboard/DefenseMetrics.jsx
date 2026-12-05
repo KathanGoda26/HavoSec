@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import ResourceState from '@/components/ui/ResourceState'
 import usePollingResource from '@/hooks/usePollingResource'
 import { securityApi, displayDate, isActiveVerification } from '@/services/securityApi'
@@ -33,17 +33,24 @@ function Metric({ label, value }) {
 function DefenseMetrics() {
   const { projectId } = useParams()
   const role = useAuthStore(state => state.user?.role)
-  const canManage = role === USER_ROLES.ADMIN || role === USER_ROLES.SUPERADMIN
-  const [expandedId, setExpandedId] = useState(null)
+  const canManage = [USER_ROLES.ADMIN, USER_ROLES.SECURITY_ANALYST].includes(role)
+  const [search] = useSearchParams()
+  const focused = search.get('remediation_id')
+  const [expandedId, setExpandedId] = useState(focused)
   const [mutation, setMutation] = useState({ id: null, action: null, error: '' })
   const { data, loading, error, reload } = usePollingResource(async () => {
+    if (focused) {
+      const item = await securityApi.getRemediation(focused)
+      const finding = await securityApi.getFinding(item.finding_id)
+      return { remediations: [item], findings: new Map([[finding.id, finding]]) }
+    }
     const params = { limit: 100, ...(projectId ? { project_id: projectId } : {}) }
     const [remediations, findings] = await Promise.all([
       securityApi.listRemediations(params),
       securityApi.listFindings(params),
     ])
     return { remediations: remediations.items, findings: new Map(findings.items.map(finding => [finding.id, finding])) }
-  }, [projectId], { shouldPoll: value => value.remediations.some(isActiveVerification) })
+  }, [projectId, focused], { shouldPoll: value => value.remediations.some(isActiveVerification) })
   const remediations = data?.remediations || []
   const counts = summarizeRemediations(remediations)
 
@@ -51,6 +58,11 @@ function DefenseMetrics() {
     setMutation({ id: item.id, action, error: '' })
     try {
       if (action === 'verify') await securityApi.verifyRemediation(item.id)
+      else if (action === 'approved') await securityApi.updateRemediation(item.id, {
+        status: action,
+        approval_patch_sha256: item.verified_patch_sha256,
+        approval_source_commit: item.verified_source_commit,
+      })
       else await securityApi.updateRemediation(item.id, { status: action })
       reload()
     } catch (requestError) {
@@ -69,7 +81,7 @@ function DefenseMetrics() {
       <div className="patches-section"><h2>Remediation Proposals</h2><p className="page-subtitle">Review the stored recommendation and proposed fix alongside its source Finding.</p>
         <div className="patches-list">{remediations.map(item => {
           const finding = data.findings.get(item.finding_id)
-          const findingsPath = projectId ? `/dashboard/projects/${projectId}/findings` : `/dashboard/findings?project_id=${encodeURIComponent(item.project_id)}`
+          const findingsPath = `/dashboard/findings?finding_id=${encodeURIComponent(item.finding_id)}`
           const active = isActiveVerification(item)
           const verification = item.verification_result
           const proposal = item.proposal
@@ -88,8 +100,8 @@ function DefenseMetrics() {
             </div>
             <div className="patch-actions">
               <Link to={findingsPath} className="btn-secondary">View Finding</Link>
-              {canManage && !active && item.verification_status !== 'verified' && <button type="button" className="btn-primary" disabled={Boolean(busy)} onClick={() => act(item, 'verify')}>{busy === 'verify' ? 'Queueing…' : proposal ? 'Verify Fix' : 'Generate & Verify'}</button>}
-              {canManage && item.status === 'awaiting_approval' && item.verification_status === 'verified' && <button type="button" className="btn-primary" disabled={Boolean(busy)} onClick={() => act(item, 'approved')}>{busy === 'approved' ? 'Approving…' : 'Approve'}</button>}
+              {canManage && !active && !['resolved', 'rejected'].includes(item.status) && item.verification_status !== 'verified' && <button type="button" className="btn-primary" disabled={Boolean(busy)} onClick={() => act(item, 'verify')}>{busy === 'verify' ? 'Queueing…' : proposal ? 'Verify Fix' : 'Generate & Verify'}</button>}
+              {canManage && expandedId === item.id && item.status === 'awaiting_approval' && item.verification_status === 'verified' && <button type="button" className="btn-primary" disabled={Boolean(busy) || !item.verified_patch_sha256 || !item.verified_source_commit} onClick={() => act(item, 'approved')}>{busy === 'approved' ? 'Approving…' : 'Approve Verified Patch'}</button>}
               {canManage && ['pending', 'awaiting_approval'].includes(item.status) && <button type="button" className="btn-secondary" disabled={Boolean(busy)} onClick={() => act(item, 'rejected')}>{busy === 'rejected' ? 'Rejecting…' : 'Reject'}</button>}
               <button type="button" className="btn-secondary" aria-expanded={expandedId === item.id} aria-controls={`${item.id}-review`} onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}>{expandedId === item.id ? 'Close Review' : 'Review Details'}</button>
             </div>

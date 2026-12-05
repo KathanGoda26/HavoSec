@@ -1,5 +1,5 @@
 import React from 'react'
-import { Cog6ToothIcon, MoonIcon, ShieldCheckIcon, SunIcon } from '@heroicons/react/24/outline'
+import { Cog6ToothIcon, ShieldCheckIcon } from '@heroicons/react/24/outline'
 
 export function Toggle({ checked, onChange, label, description, disabled = false }) {
   return (
@@ -24,12 +24,3 @@ export function AccountSection({ user }) {
   )
 }
 
-export function AppearanceSection({ isDark, toggleTheme }) {
-  return (
-    <section className="settings-card" aria-labelledby="appearance-heading">
-      <div className="settings-card-heading"><div className="settings-card-icon"><SunIcon /></div><div><h2 id="appearance-heading">Appearance</h2><p>Theme changes apply immediately across the dashboard.</p></div></div>
-      <Toggle checked={isDark} onChange={toggleTheme} label="Dark interface" description={isDark ? 'Dark mode is active across the dashboard.' : 'Light mode is active across the dashboard.'} />
-      <div className="settings-theme-preview" aria-hidden="true">{isDark ? <MoonIcon className="icon-sm" /> : <SunIcon className="icon-sm" />}<span>{isDark ? 'Dark mode' : 'Light mode'}</span></div>
-    </section>
-  )
-}

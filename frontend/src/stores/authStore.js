@@ -45,9 +45,9 @@ const useAuthStore = create((set, get) => ({
   retrySession: () => { set({ isInitialized: false }); return get().restoreSession(true) },
 
   login: async credentials => {
-    set({ isInitializing: true, error: null })
+    set({ error: null })
     try {
-      const { data } = await apiClient.post('/auth/login', { email: credentials.email, password: credentials.password })
+      const { data } = await apiClient.post('/auth/login', { email: credentials.email, password: credentials.password }, { skipSessionExpiry: true })
       if (!data.success || !data.token || !data.user) throw new Error('Invalid authentication response')
       const user = normalizeUser(data.user)
       localStorage.setItem(TOKEN_KEY, data.token)
@@ -55,10 +55,22 @@ const useAuthStore = create((set, get) => ({
       set({ token: data.token, user, isInitialized: true, isSessionValidated: true, error: null })
       return { success: true, user }
     } catch (error) {
-      const message = getApiError(error, 'Login failed')
+      const message = error.response?.status === 401
+        ? 'Incorrect email or password. Please try again.'
+        : getApiError(error, 'Sign-in failed. Please try again.')
       set({ error: message, isSessionValidated: false })
       return { success: false, error: message }
-    } finally { set({ isInitializing: false }) }
+    }
+  },
+
+  saveRequirements: async assets => {
+    const accountId = get().user?.id
+    const { data } = await apiClient.put('/auth/security-requirements', { assets })
+    if (get().user?.id === accountId && data.user.id === accountId) {
+      const user = normalizeUser(data.user)
+      localStorage.setItem(USER_KEY, JSON.stringify(user))
+      set({ user })
+    }
   },
 
   fetchProfile: () => get().restoreSession(true),
@@ -66,7 +78,7 @@ const useAuthStore = create((set, get) => ({
   isAuthenticated: () => Boolean(get().token && get().user && get().isSessionValidated),
   hasRole: role => get().user?.role === normalizeRole(role),
   hasAnyRole: roles => roles.map(normalizeRole).includes(get().user?.role),
-  can: permission => get().user?.permissions?.includes(permission) || get().user?.role === USER_ROLES.SUPERADMIN,
+  can: permission => get().user?.permissions?.includes(permission),
 }))
 
 setUnauthorizedHandler(() => {

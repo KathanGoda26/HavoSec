@@ -20,10 +20,12 @@ class GitHubIntegrationRepository:
     async def create_connection_state(self, document):
         await self.connection_states.insert_one(document)
 
-    async def consume_connection_state(self, state_hash, now):
+    async def consume_connection_state(self, state_hash, now, organization_id, actor_id):
         return await self.connection_states.find_one_and_delete({
             "_id": state_hash,
             "expires_at": {"$gt": now},
+            "organization_id": organization_id,
+            "actor_id": actor_id,
         })
 
     async def get(self, scope):
@@ -54,6 +56,9 @@ class GitHubIntegrationRepository:
         return await self.integrations.find_one_and_update(
             scope.query(), {"$set": changes}, return_document=ReturnDocument.AFTER
         )
+
+    async def clear_connection_states(self, scope):
+        await self.connection_states.delete_many(scope.query())
 
     async def list_repositories(self, scope, *, authorized: bool | None = None):
         query = scope.query(**({"authorized": authorized} if authorized is not None else {}))

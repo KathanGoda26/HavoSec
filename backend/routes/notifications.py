@@ -92,7 +92,7 @@ async def get_notifications(request: Request, limit: int = 50, unread_only: bool
         "total": len(notifications)
     }
 
-@router.post("/", dependencies=[Depends(require_roles(UserRole.SUPERADMIN))])
+@router.post("/", dependencies=[Depends(require_roles())])
 async def create_notification(request: Request):
     """Create a new notification (admin/system use)"""
     db = request.app.state.db

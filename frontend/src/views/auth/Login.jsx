@@ -1,3 +1,4 @@
+import AccountPanel from './AccountPanel'
 import React, { useState, useMemo } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
@@ -41,8 +42,6 @@ function Login() {
 
     if (!form.password) {
       errs.password = 'Password is required'
-    } else if (form.password.length < 8) {
-      errs.password = 'Password must be at least 8 characters'
     }
 
     setErrors(errs)
@@ -50,6 +49,7 @@ function Login() {
   }
 
   const handleChange = (field, value) => {
+    if (field === 'email' || field === 'password') setError('')
     setForm(prev => {
       const next = { ...prev, [field]: value }
       return next
@@ -96,40 +96,14 @@ function Login() {
   }
 
   return (
-    <div className="login-page">
+    <AccountPanel title="Sign in" description="Access your HavoSec workspace.">
       <DynamicSEO page="login" />
-
-      {/* Animated Ambient Glowing Blobs */}
-      <div className="ambient-glow glow-1"></div>
-      <div className="ambient-glow glow-2"></div>
-      <div className="ambient-glow glow-3"></div>
-
-      <div className="login-visual" aria-hidden="true">
-        <div className="login-grid"></div>
-        <div className="login-orbit orbit-a"></div>
-        <div className="login-orbit orbit-b"></div>
-        <div className="login-signal signal-a"></div>
-        <div className="login-signal signal-b"></div>
-        <div className="login-visual-copy">
-          <span>HAVOSEC / SECURE CORE</span>
-          <strong>Defend<br />with intent.</strong>
-          <p>Autonomous intelligence for the threats you cannot see.</p>
-        </div>
-        <div className="login-status-pill"><i /> SYSTEMS OPERATIONAL</div>
-      </div>
-
-      <div className="login-container">
-        <div className="login-form-container glass-card animate-slide-up" data-testid="login-form">
-          <form onSubmit={handleLogin} className="login-form">
-            <h2 className="form-title">Company Portal</h2>
-            <p className="form-description">
-              Restricted access system for authorized company personnel only.
-            </p>
-
+      <div data-testid="login-form">
+        <form onSubmit={handleLogin}>
             {/* Error Display */}
             {error && (
-              <div className="error-banner" data-testid="error-message">
-                <ExclamationTriangleIcon className="error-icon" />
+              <div className="error-banner" role="alert" data-testid="error-message">
+                <ExclamationTriangleIcon aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
@@ -171,7 +145,7 @@ function Login() {
                   onClick={() => setShowPassword(prev => !prev)}
                   className="password-toggle"
                   data-testid="password-toggle"
-                  tabIndex="-1"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
                     <EyeSlashIcon className="icon-sm" />
@@ -215,11 +189,9 @@ function Login() {
             >
               Sign In
             </LuxuryButton>
-          </form>
-        </div>
-
+        </form>
       </div>
-    </div>
+    </AccountPanel>
   )
 }
 

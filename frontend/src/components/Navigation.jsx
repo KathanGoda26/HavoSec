@@ -4,6 +4,7 @@ import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { usePageLoaderStore } from '@/hooks/usePageLoader'
 import { useContentStore } from '@/stores/contentStore'
+import Brand from './Brand'
 
 if (typeof window !== 'undefined') {
   gsap.registerPlugin(ScrollTrigger)
@@ -122,8 +123,8 @@ function Navigation() {
     >
       <nav className={`site-nav ${isReduced ? 'nav-centered' : 'nav-spread'}`}>
         <div className="nav-brand">
-          <Link to="/" className="brand-link">
-            <span className="brand-name">HavoSec</span>
+          <Link to="/" className="brand-link" aria-label="HavoSec home">
+            <Brand />
           </Link>
         </div>
 

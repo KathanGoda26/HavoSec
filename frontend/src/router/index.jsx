@@ -1,7 +1,8 @@
 import React, { lazy, Suspense, useEffect } from 'react'
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/stores/authStore'
-import { PLATFORM_ROLES, getAuthenticatedHome } from '@/constants/auth'
+import { DASHBOARD_ROLES, ADMIN_ROLES, getAuthenticatedHome } from '@/constants/auth'
+import DashboardLoader from '@/components/ui/DashboardLoader'
 
 const Home = lazy(() => import('@/views/Home'))
 const About = lazy(() => import('@/views/About'))
@@ -17,7 +18,6 @@ const ResetPassword = lazy(() => import('@/views/auth/ResetPassword'))
 const VerifyEmail = lazy(() => import('@/views/auth/VerifyEmail'))
 
 const Dashboard = lazy(() => import('@/views/dashboard/Dashboard'))
-const Projects = lazy(() => import('@/dashboard/projects/Projects'))
 const Assets = lazy(() => import('@/dashboard/assets/Assets'))
 const MissionControl = lazy(() => import('@/dashboard/missions/MissionControl'))
 const MissionDetail = lazy(() => import('@/dashboard/missions/MissionControl').then(module => ({ default: module.MissionDetail })))
@@ -29,7 +29,7 @@ const ProjectOverview = lazy(() => import('@/dashboard/projects/Projects').then(
 const Overview = lazy(() => import('@/views/dashboard/Overview'))
 const AttackInsights = lazy(() => import('@/views/dashboard/AttackInsights'))
 const DefenseMetrics = lazy(() => import('@/views/dashboard/DefenseMetrics'))
-const SystemHealth = lazy(() => import('@/views/dashboard/SystemHealth'))
+const CompanyAdmin = lazy(() => import('@/views/dashboard/CompanyAdmin'))
 const ActivityLogs = lazy(() => import('@/views/dashboard/ActivityLogs'))
 const Settings = lazy(() => import('@/views/dashboard/Settings'))
 const ArchitectureMap = lazy(() => import('@/views/dashboard/ArchitectureMap'))
@@ -52,7 +52,9 @@ function AuthBoundary({ children, guest = false, allowedRoles = null }) {
   }, [initialize])
 
   if (!isInitialized || isInitializing) {
-    return <div className="route-loading" role="status" aria-live="polite">Loading secure session...</div>
+    return guest
+      ? <div className="route-loading" role="status" aria-live="polite">Loading secure session...</div>
+      : <DashboardLoader label="Loading secure session…" fullPage />
   }
 
   if (!guest && authError && !isAuthenticated) {
@@ -86,15 +88,21 @@ function AuthBoundary({ children, guest = false, allowedRoles = null }) {
   }
 
   if (!guest && allowedRoles && !allowedRoles.includes(userRole)) {
-    return <Navigate to="/dashboard/overview" replace />
+    return <Navigate to={getAuthenticatedHome(userRole)} replace />
   }
 
   return children
 }
 
 function AppRoutes() {
+  const { pathname } = useLocation()
+  const isWorkspace = /^\/(dashboard|admin)(\/|$)/i.test(pathname)
+    || /^\/integrations\/github\/callback\/?$/i.test(pathname)
+
   return (
-    <Suspense fallback={<div className="route-loading" role="status" aria-live="polite">Loading page...</div>}>
+    <Suspense fallback={isWorkspace
+      ? <DashboardLoader label="Loading workspace…" fullPage />
+      : <div className="route-loading" role="status" aria-live="polite">Loading page...</div>}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/about" element={<About />} />
@@ -110,11 +118,12 @@ function AppRoutes() {
         <Route path="/auth/verify-email" element={<AuthBoundary guest><VerifyEmail /></AuthBoundary>} />
         <Route path="/integrations/github/callback" element={<AuthBoundary><GitHubCallback /></AuthBoundary>} />
 
-        <Route path="/dashboard" element={<AuthBoundary><Dashboard /></AuthBoundary>}>
+        <Route path="/dashboard" element={<AuthBoundary allowedRoles={DASHBOARD_ROLES}><Dashboard /></AuthBoundary>}>
           <Route index element={<Navigate to="/dashboard/overview" replace />} />
           <Route path="overview" element={<Overview />} />
-          <Route path="projects" element={<Projects />} />
-          <Route path="assets" element={<Assets />} />
+          <Route path="posture" element={<Navigate to="/dashboard/overview" replace />} />
+          <Route path="projects" element={<Navigate to="/dashboard/overview" replace />} />
+          <Route path="assets" element={<Navigate to="/dashboard/overview" replace />} />
           <Route path="assets/:assetId" element={<AssetDetail />} />
           <Route path="missions" element={<MissionControl />} />
           <Route path="missions/:missionId" element={<MissionDetail />} />
@@ -136,7 +145,6 @@ function AppRoutes() {
           <Route path="attack-insights" element={<Navigate to="/dashboard/findings" replace />} />
           <Route path="remediation" element={<DefenseMetrics />} />
           <Route path="defense-metrics" element={<Navigate to="/dashboard/remediation" replace />} />
-          <Route path="system-health" element={<AuthBoundary allowedRoles={PLATFORM_ROLES}><Navigate to="/admin/platform-health" replace /></AuthBoundary>} />
           <Route path="activity" element={<ActivityLogs />} />
           <Route path="activity-logs" element={<Navigate to="/dashboard/activity" replace />} />
           <Route path="settings" element={<Settings />} />
@@ -144,12 +152,7 @@ function AppRoutes() {
           <Route path="architecture-map" element={<ArchitectureMap />} />
         </Route>
 
-        <Route path="/admin" element={<AuthBoundary allowedRoles={PLATFORM_ROLES}><Dashboard /></AuthBoundary>}>
-          <Route index element={<Navigate to="/admin/platform-health" replace />} />
-          <Route path="platform-health" element={<SystemHealth />} />
-          <Route path="settings" element={<Settings platform />} />
-          <Route path="*" element={<Navigate to="/admin/platform-health" replace />} />
-        </Route>
+        <Route path="/admin/*" element={<AuthBoundary allowedRoles={ADMIN_ROLES}><CompanyAdmin /></AuthBoundary>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>

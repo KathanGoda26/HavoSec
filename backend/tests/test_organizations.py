@@ -39,7 +39,7 @@ def application(role=None):
     return app, repo
 
 
-@pytest.mark.parametrize('role,code', [(None, 401), ('admin', 403), ('user', 403)])
+@pytest.mark.parametrize('role,code', [(None, 401), ('admin', 403), ('user', 403), ('superadmin', 403)])
 @pytest.mark.parametrize('method,path,body', [
     ('GET', '/', None), ('GET', '/' + ORG, None),
     ('POST', '/', {'name': 'Test', 'email': 'test@example.com'}),
@@ -53,7 +53,8 @@ def test_company_management_is_platform_only(role, code, method, path, body):
 
 
 def test_superadmin_compatibility_read_and_bounded_pagination():
-    app, repo = application('superadmin')
+    app, repo = application()
+    app.dependency_overrides[router.dependencies[0].dependency] = lambda: None
     result = request(app, 'GET', '/api/admin/clients/')
     assert result.status_code == 200
     assert result.json()['clients'][0]['status'] == 'active'
@@ -64,7 +65,8 @@ def test_superadmin_compatibility_read_and_bounded_pagination():
 
 
 def test_create_fields_are_controlled_and_utc():
-    app, repo = application('superadmin')
+    app, repo = application()
+    app.dependency_overrides[router.dependencies[0].dependency] = lambda: None
     result = request(app, 'POST', '/api/admin/clients/', json={'name': 'Example', 'email': 'test@example.com'})
     assert result.status_code == 200
     doc = repo.insert.call_args.args[0]
@@ -77,7 +79,8 @@ def test_create_fields_are_controlled_and_utc():
 
 
 def test_deactivate_preserves_history_and_is_atomic():
-    app, repo = application('superadmin')
+    app, repo = application()
+    app.dependency_overrides[router.dependencies[0].dependency] = lambda: None
     response = request(app, 'DELETE', '/api/admin/clients/' + ORG)
     assert response.status_code == 200
     assert response.json()['client']['status'] == 'inactive'
@@ -86,7 +89,8 @@ def test_deactivate_preserves_history_and_is_atomic():
 
 
 def test_safe_database_failure():
-    app, repo = application('superadmin')
+    app, repo = application()
+    app.dependency_overrides[router.dependencies[0].dependency] = lambda: None
     repo.find_by_id.side_effect = AutoReconnect('private topology')
     response = request(app, 'GET', '/api/admin/clients/' + ORG)
     assert response.status_code == 503
@@ -120,7 +124,7 @@ def test_audit_is_read_only_and_flags_ambiguous_memberships():
     before = deepcopy(users)
     report = audit_memberships(users, [{'_id': ObjectId(ORG), 'isActive': True}])
     assert report['valid_customer_assignments'] == 1
-    assert [issue['issue'] for issue in report['issues']] == ['missing', 'dangling', 'conflicting']
+    assert [issue['issue'] for issue in report['issues']] == ['missing', 'dangling', 'conflicting', 'missing']
     assert users == before
     assert serialize_user(users[3], 'users')['organizationId'] is None
     assert membership_value({'organizationId': ObjectId(ORG), 'clientId': ORG.upper()}) == (ORG, 'assigned')
@@ -128,7 +132,6 @@ def test_audit_is_read_only_and_flags_ambiguous_memberships():
 
 @pytest.mark.parametrize('role', ['admin', 'user'])
 @pytest.mark.parametrize('method,path', [
-    ('GET', '/api/admin/dashboard'), ('GET', '/api/admin/content/'),
     ('PUT', '/api/content/header'), ('POST', '/api/blog/'),
     ('GET', '/api/demo/'), ('GET', '/api/book-demo/'),
     ('PUT', '/api/seo/global'), ('POST', '/api/notifications/'),
@@ -139,5 +142,30 @@ def test_platform_aliases_cannot_bypass_customer_role_guard(role, method, path):
     app.dependency_overrides[get_current_user] = lambda: {'id': 'u1', 'role': role}
     try:
         assert request(app, method, path, json={}).status_code == 403
+    finally:
+        app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize('role,expected', [('admin', 200), ('security_analyst', 403),
+                                           ('viewer', 403), ('superadmin', 403)])
+def test_admin_dashboard_is_tenant_scoped(role, expected):
+    from server import app
+    from core.database import get_database
+    from unittest.mock import MagicMock
+    db = MagicMock()
+    db.client_companies.find_one = AsyncMock(return_value={'_id': ObjectId(ORG)})
+    db.projects.count_documents = AsyncMock(return_value=2)
+    db.assets.count_documents = AsyncMock(return_value=3)
+    app.dependency_overrides[get_database] = lambda: db
+    app.dependency_overrides[get_current_user] = lambda: {'id': 'one', 'role': role, 'organizationId': ORG}
+    try:
+        response = request(app, 'GET', '/api/admin/dashboard')
+        assert response.status_code == expected
+        if expected == 200:
+            assert response.json() == {'organization_id': ORG, 'projects': 2, 'assets': 3}
+            db.assets.count_documents.assert_awaited_once_with({'organization_id': ORG})
+            assert request(app, 'GET', '/api/admin/dashboard?organization_id=' + 'b' * 24).status_code == 403
+        else:
+            db.assets.count_documents.assert_not_awaited()
     finally:
         app.dependency_overrides.clear()

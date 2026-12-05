@@ -415,15 +415,24 @@ a {
   gap: 0.75rem;
   font-weight: 700;
 }
-.brand-logo {
-  width: 5rem;
-  height: 3.125rem;
-  object-fit: contain;
-  display: block;
+.havosec-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .48rem;
+  white-space: nowrap;
+  font-family: Ubuntu, Inter, sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -.045em;
 }
-.brand-name {
-  font-size: 1.875rem;
-  color: #673ee6;
+.havosec-brand img {
+  display: block;
+  flex: none;
+}
+.site-header .brand-link {
+  color: #f6f5ff;
+  text-decoration: none;
 }
 .nav-links {
   display: flex;
@@ -493,9 +502,21 @@ a {
 .nav-login > * { position: relative; z-index: 1; }
 .nav-login { transform: none !important; }
 @media (max-width: 768px) {
-  .site-header {
-    width: 95% !important;
+  .site-header:not(.is-reduced) {
+    width: 95%;
   }
+}
+@media (max-width: 580px) {
+  .site-header:not(.is-reduced) { height: auto; }
+  .site-nav.nav-spread {
+    flex-wrap: wrap;
+    padding: .6rem .75rem;
+    row-gap: .6rem;
+  }
+  .site-nav .nav-links { order: 1; flex-basis: 100%; gap: 1.25rem; }
+  .site-nav .nav-actions { gap: .65rem; }
+  .site-nav .nav-login { padding-inline: .75rem; }
+  .site-nav .nav-link { font-size: .875rem; }
 }
 
 /* ── About Page ──────────────────────────────────────────────────────────── */

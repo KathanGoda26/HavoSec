@@ -1,0 +1,193 @@
+.dashboard-loader {
+  --loader-purple: #6339c5;
+  --loader-indigo: #5451c7;
+  --loader-teal: #087967;
+  --loader-frame: color-mix(in srgb, currentColor 48%, transparent);
+  --loader-cycle: 2.8s;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  min-block-size: 8rem;
+  padding: 20px 12px;
+  color: var(--text-dim, #5f606e);
+  font-size: .86rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.dark .dashboard-loader {
+  --loader-purple: #9d7bff;
+  --loader-indigo: #817bff;
+  --loader-teal: #59e4c9;
+  color: var(--text-dim, #c0b9d4);
+}
+
+.dashboard-loader--page {
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+}
+
+.dashboard-loader-art {
+  display: grid;
+  place-items: center;
+  min-block-size: 52px;
+  animation: dashboard-loader-reveal 140ms ease-out 180ms both;
+}
+
+.dashboard-loader--page .dashboard-loader-art {
+  min-block-size: 68px;
+}
+
+.dashboard-loader-mark {
+  position: relative;
+  inline-size: 50px;
+  aspect-ratio: 1;
+}
+
+.dashboard-loader--page .dashboard-loader-mark {
+  inline-size: 64px;
+}
+
+.dashboard-loader-mark > span,
+.dashboard-loader-bridge::before,
+.dashboard-loader-bridge::after,
+.dashboard-loader-glass {
+  position: absolute;
+  inset: 0;
+}
+
+.dashboard-loader-left {
+  background: var(--loader-purple);
+  clip-path: polygon(8% 27%, 27% 8%, 36% 8%, 36% 73%, 17% 92%, 8% 92%);
+}
+
+.dashboard-loader-right {
+  background: var(--loader-indigo);
+  clip-path: polygon(64% 27%, 83% 8%, 92% 8%, 92% 73%, 73% 92%, 64% 92%);
+}
+
+.dashboard-loader-bridge::before {
+  content: "";
+  background: var(--loader-purple);
+  clip-path: polygon(35.5% 39%, 56% 39%, 41% 61%, 35.5% 61%);
+}
+
+.dashboard-loader-bridge::after {
+  content: "";
+  background: var(--loader-indigo);
+  clip-path: polygon(64.5% 39%, 61% 39%, 45% 61%, 64.5% 61%);
+}
+
+.dashboard-loader--standard .dashboard-loader-left {
+  animation: dashboard-loader-slide-left var(--loader-cycle) ease-in-out infinite;
+}
+
+.dashboard-loader--standard .dashboard-loader-right {
+  animation: dashboard-loader-slide-right var(--loader-cycle) ease-in-out infinite;
+}
+
+.dashboard-loader--standard .dashboard-loader-bridge {
+  animation: dashboard-loader-draw-bridge var(--loader-cycle) ease-in-out infinite;
+}
+
+.dashboard-loader--standard .dashboard-loader-bridge::before,
+.dashboard-loader--standard .dashboard-loader-bridge::after {
+  animation: dashboard-loader-bridge-pulse var(--loader-cycle) ease-in-out infinite;
+}
+
+.dashboard-loader-hourglass {
+  position: relative;
+  inline-size: 46px;
+  block-size: 62px;
+}
+
+.dashboard-loader-glass {
+  background: var(--loader-frame);
+  clip-path: polygon(evenodd,
+    0 0, 100% 0, 100% 7%, 93% 7%, 93% 17%, 55% 49%, 55% 51%, 93% 83%, 93% 93%, 100% 93%, 100% 100%, 0 100%,
+    0 93%, 7% 93%, 7% 83%, 45% 51%, 45% 49%, 7% 17%, 7% 7%, 0 7%, 0 0,
+    12% 7%, 12% 16%, 50% 47%, 88% 16%, 88% 7%, 12% 7%,
+    12% 93%, 88% 93%, 88% 84%, 50% 53%, 12% 84%, 12% 93%, 12% 7%);
+}
+
+.dashboard-loader-sand {
+  position: absolute;
+  inset: 10px 8px auto;
+  block-size: 18px;
+  background: repeating-linear-gradient(90deg, var(--loader-teal) 0 3px, transparent 3px 5px);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: bottom;
+  animation: dashboard-loader-drain var(--loader-cycle) ease-in-out infinite;
+}
+
+.dashboard-loader-grain {
+  position: absolute;
+  inset: 26px auto auto calc(50% - 1.5px);
+  inline-size: 3px;
+  block-size: 3px;
+  background: var(--loader-teal);
+  opacity: 0;
+  animation: dashboard-loader-drop var(--loader-cycle) var(--grain-delay) linear infinite;
+}
+
+.dashboard-loader-collection {
+  position: absolute;
+  inset: auto auto 6px 50%;
+  translate: -50% 0;
+  animation: dashboard-loader-collect var(--loader-cycle) ease-in-out infinite;
+}
+
+.dashboard-loader-collection .dashboard-loader-mark {
+  inline-size: 19px;
+}
+
+@keyframes dashboard-loader-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dashboard-loader-slide-left {
+  0%, 8%, 100% { transform: translate(-12px, 10px); opacity: .15; }
+  32%, 88% { transform: translate(0, 0); opacity: 1; }
+}
+
+@keyframes dashboard-loader-slide-right {
+  0%, 14%, 100% { transform: translate(12px, -10px); opacity: .15; }
+  40%, 88% { transform: translate(0, 0); opacity: 1; }
+}
+
+@keyframes dashboard-loader-draw-bridge {
+  0%, 31%, 100% { clip-path: inset(0 100% 0 0); opacity: 0; }
+  52%, 88% { clip-path: inset(0); opacity: 1; }
+}
+
+@keyframes dashboard-loader-bridge-pulse {
+  48%, 56% { background: var(--loader-teal); }
+}
+
+@keyframes dashboard-loader-drain {
+  0%, 10%, 100% { transform: scaleY(1); opacity: .8; }
+  58%, 84% { transform: scaleY(.12); opacity: .35; }
+}
+
+@keyframes dashboard-loader-drop {
+  0%, 11% { opacity: 0; transform: translate(0, -6px); }
+  15% { opacity: 1; transform: translate(0, 0); }
+  29% { opacity: 1; transform: translate(var(--grain-drift), 23px); background: var(--loader-purple); }
+  36%, 100% { opacity: 0; transform: translate(var(--grain-drift), 27px); }
+}
+
+@keyframes dashboard-loader-collect {
+  0%, 26%, 100% { clip-path: inset(100% 0 0 0); opacity: .4; }
+  65%, 88% { clip-path: inset(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-loader-art,
+  .dashboard-loader-art *,
+  .dashboard-loader-art *::before,
+  .dashboard-loader-art *::after {
+    animation: none !important;
+  }
+}

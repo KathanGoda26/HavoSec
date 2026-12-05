@@ -180,6 +180,6 @@ def test_absolute_and_escaping_paths_rejected(value):
 
 def test_fixture_is_small_and_never_imported():
     files = [path for path in FIXTURE.rglob('*') if path.is_file()]
-    assert set(files) == {FIXTURE / 'app.py', FIXTURE / 'known-good-eval-fix.diff'}
+    assert set(files) == {FIXTURE / 'app.py', FIXTURE / 'clean.py', FIXTURE / 'known-good-eval-fix.diff'}
     assert all(path.stat().st_size < 1000 for path in files)
     assert 'subprocess.run' in (FIXTURE / 'app.py').read_text()

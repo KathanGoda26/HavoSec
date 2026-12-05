@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import Enum
-from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 
 class RemediationProposal(BaseModel):
@@ -73,6 +73,13 @@ class RemediationCreate(BaseModel):
     recommendation: str = Field(default='', max_length=16000)
     proposed_fix: str = Field(default='', max_length=32000)
     acknowledge_likely: bool = False
+    patch: Annotated[str, StringConstraints(strip_whitespace=False, min_length=1, max_length=65536)] | None = None
+    expected_commit: str | None = Field(default=None, pattern=r'^[a-f0-9]{40}$')
+
+    @field_validator('patch', mode='after')
+    @classmethod
+    def trailing_newline(cls, value):
+        return value + '\n' if value and not value.endswith('\n') else value
 
 
 class RemediationUpdate(BaseModel):
@@ -81,6 +88,8 @@ class RemediationUpdate(BaseModel):
     recommendation: str | None = Field(default=None, max_length=16000)
     proposed_fix: str | None = Field(default=None, max_length=32000)
     status: RemediationStatus | None = None
+    approval_patch_sha256: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
+    approval_source_commit: str | None = Field(default=None, pattern=r'^[a-f0-9]{40}$')
 
     @model_validator(mode='after')
     def nonempty(self):

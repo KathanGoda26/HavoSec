@@ -28,7 +28,7 @@ export default function PullRequestPanel({ remediation, canManage }) {
       setError('')
     } catch (requestError) { setError(getApiError(requestError, 'Pull request status could not be loaded.')) }
     finally { setLoading(false) }
-  }, [remediation.id])
+  }, [remediation.id, remediation.status, remediation.verification_status])
   useEffect(() => { load() }, [load])
   useEffect(() => {
     if (!pullRequest || (!ACTIVE_STATES.has(pullRequest.status) && !ACTIVE_REVERIFICATION.has(pullRequest.reverification_status))) return undefined
